@@ -9,6 +9,7 @@ from pydantic import BaseModel
 from book_parser import discover, parse_book
 from config import BOOKS_IN, BOOKS_OUT, DEFAULTS, MODELS_DIR, ROOT, STATIC_DIR, VOICES_DIR
 from job_manager import JobManager
+import runtime_manager
 
 app = FastAPI(title="Drama 3 Audiobook Studio")
 STATIC_DIR.mkdir(parents=True, exist_ok=True)
@@ -109,8 +110,18 @@ def preview(body: PreviewIn):
     return {"files": out}
 
 
+@app.get("/api/runtime")
+def runtime_status():
+    return runtime_manager.status()
+
+
 @app.post("/api/start")
 def start(body: JobIn):
+    rt = runtime_manager.status()
+    if rt["status"] in ("checking", "downloading"):
+        return {"ok": False, "message": rt["message"] or "загрузка runtime ещё идёт"}
+    if rt["status"] == "error":
+        return {"ok": False, "message": f"runtime не готов: {rt['error']}"}
     ok, msg = manager.start(body.model_dump())
     return {"ok": ok, "message": msg}
 
@@ -158,6 +169,7 @@ if __name__ == "__main__":
                 pass
 
         threading.Thread(target=_open_browser, daemon=True).start()
+        runtime_manager.start_async()
         uvicorn.run(app, host="127.0.0.1", port=8765,
                     log_config=None, access_log=False, log_level="critical")
     except Exception:

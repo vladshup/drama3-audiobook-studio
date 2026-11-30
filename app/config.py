@@ -10,9 +10,13 @@ BUNDLE_DIR = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent.paren
 ROOT = Path(os.environ.get("DRAMA3_HOME", str(Path(sys.executable).parent if FROZEN
                                               else Path(__file__).resolve().parent.parent)))
 MODELS_DIR = ROOT / "models"
-VOICES_DIR = ROOT / "Voices"
+VOICES_DIR = ROOT / "voices"
 BOOKS_IN = ROOT / "books_in"
 BOOKS_OUT = ROOT / "books_out"
+
+# приложение создаёт рабочие папки при первом запуске
+for _d in (MODELS_DIR, VOICES_DIR, BOOKS_IN, BOOKS_OUT):
+    _d.mkdir(parents=True, exist_ok=True)
 
 # Для переносимого бандла Runtime лежит рядом с exe; в dev-режиме — env или C:\llama
 RUNTIME_DIR = Path(os.environ.get("DRAMA3_RUNTIME", str(ROOT / "runtime")))

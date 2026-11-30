@@ -2,6 +2,7 @@ const $ = id => document.getElementById(id);
 const STORAGE_KEY = 'drama3-audiobook-ui-v1';
 let cfg = null;
 let polling = null;
+let runtimeBusy = false;
 
 function saveState() {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(collect())); } catch (e) {}
@@ -105,9 +106,18 @@ async function preview() {
 }
 
 async function refreshServer() {
+  const pill = $('server-pill');
   try {
+    const rt = await (await fetch('/api/runtime')).json();
+    if (['checking', 'downloading'].includes(rt.status)) {
+      runtimeBusy = true;
+      pill.textContent = `runtime: ${rt.progress || 0}%`;
+      pill.className = 'pill';
+      $('btn_start').disabled = true;
+      return;
+    }
+    runtimeBusy = false;
     const j = await (await fetch('/api/server')).json();
-    const pill = $('server-pill');
     pill.textContent = j.running ? ('движок: ' + (j.mode || 'готов')) : 'движок: выключен';
     pill.className = 'pill ' + (j.running ? 'on' : 'off');
   } catch (e) {}
@@ -137,7 +147,7 @@ async function poll() {
   $('current').textContent = [j.book, j.chapter].filter(Boolean).join(' · ');
   $('log').textContent = j.log.join('\n');
   $('log').scrollTop = $('log').scrollHeight;
-  $('btn_start').disabled = active;
+  $('btn_start').disabled = active || runtimeBusy;
   $('btn_cancel').disabled = !active;
   if (!active && polling) { clearInterval(polling); polling = null; refreshServer(); }
 }
