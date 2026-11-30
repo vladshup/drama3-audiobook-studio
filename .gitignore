@@ -1,0 +1,19 @@
+# генерируемое
+__pycache__/
+*.py[cod]
+build/
+dist/
+*.spec.bak
+
+# пользовательские данные и модели (скачиваются отдельно)
+books_in/
+books_out/
+output/
+models/
+Voices/
+runtime/
+
+# локальные логи и временные файлы
+*.log
+*.tmp
+.drama3-ui.json
