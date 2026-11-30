@@ -168,6 +168,7 @@ if __name__ == "__main__":
             except Exception:
                 pass
 
+        runtime_manager.ensure_local_readme()
         threading.Thread(target=_open_browser, daemon=True).start()
         runtime_manager.start_async()
         uvicorn.run(app, host="127.0.0.1", port=8765,

@@ -17,3 +17,4 @@ runtime/
 *.log
 *.tmp
 .drama3-ui.json
+README.html

@@ -42,6 +42,13 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 button.primary { background: var(--accent); color: #07131f; border-color: var(--accent); font-weight: 600; }
 button.danger { color: var(--danger); }
 button.ghost { background: transparent; }
+button.secondary {
+  background: #1b222c;
+  border-color: #394455;
+  color: #c9d4de;
+}
+button.secondary:hover { border-color: var(--accent); color: var(--text); }
+.actions .primary { margin-left: auto; }
 .hint { color: var(--muted); font-size: 12px; }
 .pill { padding: 5px 12px; border-radius: 999px; font-size: 12px; border: 1px solid var(--line); }
 .pill.on { color: var(--accent2); border-color: var(--accent2); }
