@@ -84,7 +84,7 @@
       <div class="field"><label>Слоёв на GPU</label><input id="ngl" type="number" min="0" max="99"></div>
       <div class="field"><label>Пропускать готовые MP3</label><select id="skip_existing"><option value="1">да</option><option value="0">нет</option></select></div>
     </div>
-    <p class="hint">Дефолты Fish Audio: temperature 1.0, top_p 0.9, top_k 30. max_new_tokens оставлен 3500 — рекомендованные 500 кадров рассчитаны на короткие стримы, а наши куски ~1200 знаков требуют больше.</p>
+    <p class="hint">Для GGUF через llama.cpp оставляем собственное сэмплирование модели (top_k=0, top_p=1) и небольшой repeat_penalty 1.05 против зацикливания. Значения Fish Audio (top_k=30, top_p=0.9) относятся к их SGLang/vLLM-движку и здесь ухудшали ударения. max_new_tokens=3500 нужен для кусков ~1200 знаков.</p>
   </section>
 
   <section class="card">
@@ -99,6 +99,7 @@
   <div class="actions">
     <button id="btn_cancel" class="danger secondary" disabled>Остановить</button>
     <button id="btn_reset" class="secondary">Сбросить настройки</button>
+    <button id="btn_exit" class="secondary">Выход</button>
     <button id="btn_start" class="primary">Начать озвучивание</button>
   </div>
 

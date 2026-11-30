@@ -156,7 +156,7 @@ code,pre{background:#f2f4f7;padding:2px 6px;border-radius:4px}a{color:#1268c3}
 <h2>4. Запустите приложение</h2>
 <p>При первом запуске <code>Drama3Audiobook.exe</code> сам скачает runtime (llama.cpp + CUDA + FFmpeg) в папку <code>runtime\\</code> и откроет браузер с <a href="http://127.0.0.1:8765">http://127.0.0.1:8765</a>. Статус загрузки виден в правом верхнем углу; до окончания загрузки кнопка старта неактивна.</p>
 <div class="box">
-<strong>Рекомендуемые настройки:</strong> движок llama-server, temperature 1.0, top_p 0.9, top_k 30, mmproj q8_0. Параметр max_new_tokens оставлен 3500 — рекомендованные разработчиком 500 кадров подходят только для коротких фраз, а для кусков книга обрывалась бы.
+<strong>Рекомендуемые настройки:</strong> движок llama-server, temperature 1.0, top_k 0, top_p 1.0, repeat_penalty 1.05, mmproj q8_0. Значения Fish Audio (top_k=30, top_p=0.9) относятся к SGLang/vLLM; на GGUF через llama.cpp они давали ошибки в ударениях и зацикливания. max_new_tokens оставлен 3500 — рекомендованные 500 кадров подходят только для коротких фраз, а для кусков книга обрывалась бы.
 </div>
 
 <h2>5. Полезное</h2>

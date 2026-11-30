@@ -117,6 +117,7 @@ async function refreshServer() {
       return;
     }
     runtimeBusy = false;
+    $('btn_start').disabled = false;
     const j = await (await fetch('/api/server')).json();
     pill.textContent = j.running ? ('движок: ' + (j.mode || 'готов')) : 'движок: выключен';
     pill.className = 'pill ' + (j.running ? 'on' : 'off');
@@ -190,6 +191,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   $('btn_reset').addEventListener('click', () => {
     localStorage.removeItem(STORAGE_KEY);
     location.reload();
+  });
+  $('btn_exit').addEventListener('click', async () => {
+    await fetch('/api/shutdown', { method: 'POST' });
+    document.body.innerHTML = '<div style="padding:40px;font:16px sans-serif">Приложение закрыто. Можно закрыть вкладку.</div>';
   });
   refreshServer();
   setInterval(refreshServer, 5000);

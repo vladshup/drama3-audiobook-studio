@@ -15,6 +15,7 @@ app = FastAPI(title="Drama 3 Audiobook Studio")
 STATIC_DIR.mkdir(parents=True, exist_ok=True)
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 manager = JobManager()
+_uvicorn_server = None
 
 
 class PreviewIn(BaseModel):
@@ -137,6 +138,21 @@ def cancel():
     return {"ok": True}
 
 
+@app.post("/api/shutdown")
+def shutdown():
+    import threading
+    import time
+
+    def _do_shutdown():
+        manager.server.stop()
+        time.sleep(0.5)
+        if _uvicorn_server is not None:
+            _uvicorn_server.should_exit = True
+
+    threading.Thread(target=_do_shutdown, daemon=True).start()
+    return {"ok": True}
+
+
 @app.get("/api/server")
 def server_status():
     m = manager.server
@@ -171,8 +187,10 @@ if __name__ == "__main__":
         runtime_manager.ensure_local_readme()
         threading.Thread(target=_open_browser, daemon=True).start()
         runtime_manager.start_async()
-        uvicorn.run(app, host="127.0.0.1", port=8765,
-                    log_config=None, access_log=False, log_level="critical")
+        config = uvicorn.Config(app, host="127.0.0.1", port=8765,
+                                log_config=None, access_log=False, log_level="critical")
+        _uvicorn_server = uvicorn.Server(config)
+        _uvicorn_server.run()
     except Exception:
         (ROOT / "drama3_error.log").write_text(traceback.format_exc(), encoding="utf-8")
         raise

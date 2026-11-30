@@ -36,8 +36,8 @@ class ServerManager:
             "-ngl", str(ngl), "-c", str(ctx), "-np", "1",
             "--host", HOST, "--port", str(PORT), "--no-webui", "--alias", "tts",
             # без этих флагов серверный /tts меняет сэмплирование Drama 3
-            "--top-k", "30", "--top-p", "0.9", "--min-p", "0",
-            "--repeat-penalty", "1.0", "--cache-ram", "0",
+            "--top-k", "0", "--top-p", "1", "--min-p", "0",
+            "--repeat-penalty", "1.05", "--cache-ram", "0",
         ]
         self.proc = subprocess.Popen(cmd, cwd=str(LLAMA_DIR),
                                      stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
