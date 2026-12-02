@@ -8,6 +8,7 @@ from datetime import datetime
 from pathlib import Path
 
 from book_parser import discover, parse_book
+from config import DEFAULTS
 from tts_client import ServerManager, concat_wavs, synthesize, to_mp3
 
 INVALID = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
@@ -41,7 +42,7 @@ def safe_name(s: str, limit: int = 70) -> str:
 class JobManager:
     def __init__(self):
         self.server = ServerManager()
-        self.backend = "cli"
+        self.backend = DEFAULTS["backend"]
         self.state = {
             "status": "idle", "book": "", "chapter": "", "index": 0,
             "total": 0, "done": 0, "skipped": 0, "log": [],

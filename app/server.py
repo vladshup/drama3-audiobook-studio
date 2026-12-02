@@ -116,6 +116,14 @@ def runtime_status():
     return runtime_manager.status()
 
 
+@app.post("/api/backend")
+def set_backend(body: dict):
+    backend = body.get("backend", "server")
+    if backend in ("cli", "server"):
+        manager.backend = backend
+    return {"ok": True, "backend": manager.backend}
+
+
 @app.post("/api/start")
 def start(body: JobIn):
     rt = runtime_manager.status()

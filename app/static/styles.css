@@ -51,6 +51,8 @@ button.secondary:hover { background: #4a515a; border-color: transparent; }
 button.danger.secondary { color: var(--danger); }
 .actions .primary { margin-left: auto; }
 .hint { color: var(--muted); font-size: 12px; }
+.header-right { display: flex; align-items: center; gap: 8px; }
+button.lang { padding: 5px 10px; font-size: 12px; font-weight: 600; background: #1b222c; border-color: #394455; }
 .pill { padding: 5px 12px; border-radius: 999px; font-size: 12px; border: 1px solid var(--line); }
 .pill.on { color: var(--accent2); border-color: var(--accent2); }
 .pill.off { color: var(--muted); }

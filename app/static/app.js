@@ -1,8 +1,78 @@
 const $ = id => document.getElementById(id);
 const STORAGE_KEY = 'drama3-audiobook-ui-v1';
+const LANG_KEY = 'drama3-lang-v1';
 let cfg = null;
 let polling = null;
 let runtimeBusy = false;
+let LANG = localStorage.getItem(LANG_KEY) || 'ru';
+
+const I18N = {
+  ru: {
+    page_title: 'Drama 3 · Аудиокниги', title_suffix: 'Аудиокниги',
+    subtitle: 'Локальная озвучка книг на llama.cpp · голос из референса · главы в MP3',
+    sec_folders: '1. Папки', input_dir: 'Входная папка (.txt, .fb2, .fb2.zip)',
+    browse: 'Выбрать…', output_dir: 'Выходная папка',
+    preview: 'Предпросмотр глав', preview_hint: 'Главы → внутренние куски ~1200 знаков → один MP3 на главу',
+    sec_model: '2. Модель и голос', engine: 'Движок',
+    engine_server: 'llama-server /tts (по умолчанию)', engine_cli: 'llama-tts CLI (резервный)',
+    backbone: 'Бэкбон', voice: 'Референсный голос (клонирование)',
+    voice_text: 'Транскрипт референса', voice_text_hint: '(можно оставить пустым)',
+    sec_sampling: '3. Параметры генерации', seed: 'Seed', max_frames: 'Макс. кадров (n_predict)',
+    ctx: 'Контекст', ngl: 'Слоёв на GPU', skip_existing: 'Пропускать готовые MP3',
+    yes: 'да', no: 'нет',
+    sampling_hint: 'Для GGUF через llama.cpp оставляем собственное сэмплирование модели (top_k=0, top_p=1) и небольшой repeat_penalty 1.05 против зацикливания. Значения Fish Audio (top_k=30, top_p=0.9) относятся к их SGLang/vLLM-движку и здесь ухудшали ударения. max_new_tokens=3500 нужен для кусков ~1200 знаков.',
+    sec_mp3: '4. MP3', mode: 'Режим', cbr_bitrate: 'Битрейт CBR',
+    vbr_quality: 'Качество VBR', vbr_hint: '(0 — лучшее)',
+    stop: 'Остановить', reset: 'Сбросить настройки', exit: 'Выход', start: 'Начать озвучивание',
+    no_files: 'файлы не найдены', chapters: 'глав', chars: 'знаков',
+    engine_label: 'движок:', engine_srv_short: 'llama-server /tts', engine_cli_short: 'llama-tts CLI',
+    engine_off: 'движок: выключен', runtime: 'runtime:',
+    st_idle: 'ожидание', st_starting: 'загрузка модели…', st_running: 'озвучивание…',
+    st_done: 'готово', st_error: 'ошибка', st_cancelled: 'остановлено',
+    eta_calc: 'ETA: считаем…', unit_s: 'с', unit_min: 'мин', unit_h: 'ч',
+    closed: 'Приложение закрыто. Можно закрыть вкладку.',
+  },
+  en: {
+    page_title: 'Drama 3 · Audiobooks', title_suffix: 'Audiobooks',
+    subtitle: 'Local book narration with llama.cpp · voice cloning · one MP3 per chapter',
+    sec_folders: '1. Folders', input_dir: 'Input folder (.txt, .fb2, .fb2.zip)',
+    browse: 'Browse…', output_dir: 'Output folder',
+    preview: 'Preview chapters', preview_hint: 'Chapters → internal ~1200-char chunks → one MP3 per chapter',
+    sec_model: '2. Model and voice', engine: 'Engine',
+    engine_server: 'llama-server /tts (default)', engine_cli: 'llama-tts CLI (fallback)',
+    backbone: 'Backbone', voice: 'Reference voice (cloning)',
+    voice_text: 'Reference transcript', voice_text_hint: '(can be left empty)',
+    sec_sampling: '3. Sampling', seed: 'Seed', max_frames: 'Max frames (n_predict)',
+    ctx: 'Context', ngl: 'GPU layers', skip_existing: 'Skip existing MP3',
+    yes: 'yes', no: 'no',
+    sampling_hint: 'For GGUF in llama.cpp we keep the model\'s own audio sampling (top_k=0, top_p=1) and a small repeat_penalty 1.05 against loops. Fish Audio values (top_k=30, top_p=0.9) are for their SGLang/vLLM runtime and caused stress errors here. max_new_tokens=3500 is needed for ~1200-char chunks.',
+    sec_mp3: '4. MP3', mode: 'Mode', cbr_bitrate: 'CBR bitrate',
+    vbr_quality: 'VBR quality', vbr_hint: '(0 = best)',
+    stop: 'Stop', reset: 'Reset settings', exit: 'Exit', start: 'Start narration',
+    no_files: 'no files found', chapters: 'chapters', chars: 'chars',
+    engine_label: 'engine:', engine_srv_short: 'llama-server /tts', engine_cli_short: 'llama-tts CLI',
+    engine_off: 'engine: off', runtime: 'runtime:',
+    st_idle: 'idle', st_starting: 'loading model…', st_running: 'narrating…',
+    st_done: 'done', st_error: 'error', st_cancelled: 'stopped',
+    eta_calc: 'ETA: estimating…', unit_s: 's', unit_min: 'min', unit_h: 'h',
+    closed: 'Application closed. You can close this tab.',
+  },
+};
+
+function t(key) {
+  return (I18N[LANG] && I18N[LANG][key]) || I18N.ru[key] || key;
+}
+
+function applyLang(lang) {
+  LANG = lang;
+  localStorage.setItem(LANG_KEY, lang);
+  document.documentElement.lang = lang;
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+  $('btn_lang').textContent = lang === 'ru' ? 'EN' : 'RU';
+  $('btn_lang').title = lang === 'ru' ? 'Switch to English' : 'Переключиться на русский';
+  refreshServer();
+  poll();
+}
 
 function saveState() {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(collect())); } catch (e) {}
@@ -19,7 +89,7 @@ function restoreState(saved) {
     if (!el) continue;
     if (k === 'skip_existing') { el.value = v ? '1' : '0'; continue; }
     if (el.tagName === 'SELECT') {
-      if ([...el.options].some(o => o.value === v)) el.value = v;  // модель/голос могли исчезнуть
+      if ([...el.options].some(o => o.value === v)) el.value = v;
     } else if (el.type === 'checkbox') {
       el.checked = !!v;
     } else {
@@ -86,6 +156,14 @@ function collect() {
   };
 }
 
+async function syncBackend() {
+  try {
+    await fetch('/api/backend', { method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ backend: $('backend').value }) });
+  } catch (e) {}
+  refreshServer();
+}
+
 async function pickFolder(target) {
   const r = await fetch('/api/pick', { method: 'POST', headers: {'Content-Type': 'application/json'},
     body: JSON.stringify({ target }) });
@@ -98,10 +176,10 @@ async function preview() {
     body: JSON.stringify({ input_dir: $('input_dir').value.trim() }) });
   const j = await r.json();
   const box = $('preview');
-  if (!j.files || !j.files.length) { box.innerHTML = '<div class="hint">файлы не найдены</div>'; return; }
+  if (!j.files || !j.files.length) { box.innerHTML = `<div class="hint">${t('no_files')}</div>`; return; }
   const rows = j.files.map(f => f.error
     ? `<tr><td>${f.file}</td><td colspan="2" style="color:var(--danger)">${f.error}</td></tr>`
-    : `<tr><td>${f.file}</td><td>${f.chapters} глав</td><td>${(f.chars/1000).toFixed(1)}k знаков · ${f.first}</td></tr>`).join('');
+    : `<tr><td>${f.file}</td><td>${f.chapters} ${t('chapters')}</td><td>${(f.chars/1000).toFixed(1)}k ${t('chars')} · ${f.first}</td></tr>`).join('');
   box.innerHTML = `<table>${rows}</table>`;
 }
 
@@ -111,7 +189,7 @@ async function refreshServer() {
     const rt = await (await fetch('/api/runtime')).json();
     if (['checking', 'downloading'].includes(rt.status)) {
       runtimeBusy = true;
-      pill.textContent = `runtime: ${rt.progress || 0}%`;
+      pill.textContent = `${t('runtime')} ${rt.progress || 0}%`;
       pill.className = 'pill';
       $('btn_start').disabled = true;
       return;
@@ -119,28 +197,28 @@ async function refreshServer() {
     runtimeBusy = false;
     $('btn_start').disabled = false;
     const j = await (await fetch('/api/server')).json();
-    pill.textContent = j.running ? ('движок: ' + (j.mode || 'готов')) : 'движок: выключен';
+    const name = j.mode === 'llama-server /tts' ? t('engine_srv_short') : t('engine_cli_short');
+    pill.textContent = j.running ? `${t('engine_label')} ${name}` : t('engine_off');
     pill.className = 'pill ' + (j.running ? 'on' : 'off');
   } catch (e) {}
 }
 
 function fmtEta(sec, status) {
   if (status !== 'running' && status !== 'starting') return '';
-  if (!sec || !isFinite(sec)) return 'ETA: считаем…';
+  if (!sec || !isFinite(sec)) return t('eta_calc');
   sec = Math.max(0, Math.round(sec));
-  if (sec < 60) return `ETA ≈ ${sec} с`;
+  if (sec < 60) return `ETA ≈ ${sec} ${t('unit_s')}`;
   const m = Math.floor(sec / 60), s = sec % 60;
-  if (m < 60) return `ETA ≈ ${m} мин ${s} с`;
-  return `ETA ≈ ${Math.floor(m / 60)} ч ${m % 60} мин`;
+  if (m < 60) return `ETA ≈ ${m} ${t('unit_min')} ${s} ${t('unit_s')}`;
+  return `ETA ≈ ${Math.floor(m / 60)} ${t('unit_h')} ${m % 60} ${t('unit_min')}`;
 }
 
 async function poll() {
   const j = await (await fetch('/api/status')).json();
   const active = ['starting', 'running'].includes(j.status);
-  $('status_text').textContent = ({
-    idle: 'ожидание', starting: 'загрузка модели…', running: 'озвучивание…',
-    done: 'готово', error: 'ошибка', cancelled: 'остановлено'
-  })[j.status] || j.status;
+  const statuses = { idle: t('st_idle'), starting: t('st_starting'), running: t('st_running'),
+                     done: t('st_done'), error: t('st_error'), cancelled: t('st_cancelled') };
+  $('status_text').textContent = statuses[j.status] || j.status;
   $('counter').textContent = `${j.done} / ${j.total || 0}`;
   $('eta').textContent = fmtEta(j.eta_seconds, j.status);
   $('rtf').textContent = j.rtf ? `RTF ${j.rtf.toFixed(3)}` : '';
@@ -172,6 +250,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   cfg = await (await fetch('/api/defaults')).json();
   applyDefaults(cfg.defaults ? { ...cfg, ...cfg.defaults } : cfg);
   restoreState(loadState());
+  applyLang(LANG);
   syncLabels();
   ['temperature', 'top_p', 'repeat_penalty'].forEach(id => $(id).addEventListener('input', syncLabels));
   document.querySelectorAll('input, select, textarea').forEach(el => {
@@ -183,20 +262,22 @@ document.addEventListener('DOMContentLoaded', async () => {
     $('voice_text').value = v ? v.transcript : '';
     saveState();
   });
+  $('backend').addEventListener('change', () => { syncBackend(); saveState(); });
   document.querySelectorAll('[data-pick]').forEach(b =>
     b.addEventListener('click', () => pickFolder(b.dataset.pick)));
   $('btn_preview').addEventListener('click', preview);
   $('btn_start').addEventListener('click', startJob);
   $('btn_cancel').addEventListener('click', cancelJob);
+  $('btn_lang').addEventListener('click', () => applyLang(LANG === 'ru' ? 'en' : 'ru'));
   $('btn_reset').addEventListener('click', () => {
     localStorage.removeItem(STORAGE_KEY);
     location.reload();
   });
   $('btn_exit').addEventListener('click', async () => {
     await fetch('/api/shutdown', { method: 'POST' });
-    document.body.innerHTML = '<div style="padding:40px;font:16px sans-serif">Приложение закрыто. Можно закрыть вкладку.</div>';
+    document.body.innerHTML = `<div style="padding:40px;font:16px sans-serif">${t('closed')}</div>`;
   });
-  refreshServer();
+  syncBackend();
   setInterval(refreshServer, 5000);
   poll();
 });

@@ -1,5 +1,7 @@
 # Drama 3 Audiobook Studio
 
+**Русский** · [English](README.en.md)
+
 Локальное Windows-приложение для озвучивания аудиокниг моделью **Fish Audio Drama 3** через `llama.cpp`. На входе `.txt`, `.fb2`, `.fb2.zip`; на выходе — по MP3-файлу на главу. Текст не отправляется в облако.
 
 ![Windows](https://img.shields.io/badge/OS-Windows%2010%2064--bit-blue) ![release](https://img.shields.io/badge/release-v0.1.1-green) ![license](https://img.shields.io/badge/code-MIT-lightgrey)
@@ -27,6 +29,7 @@
 - Клонирование голоса по референсному WAV из папки `voices/` + транскрипту.
 - Выбор бэкбона и mmproj, параметры сэмплирования, MP3 CBR 64–192 kbps или VBR LAME.
 - Предпросмотр книг, ETA, RTF, сохранение настроек в браузере; кнопка «Выход» корректно завершает процесс и останавливает llama-server.
+- Интерфейс и `README.html` переключаются между RU/EN кнопкой в правом верхнем углу; по умолчанию русский.
 
 ## Быстрый старт (Windows)
 
