@@ -4,7 +4,7 @@
 
 A local Windows app that narrates audiobooks with **Fish Audio Drama 3** via `llama.cpp`. Input: `.txt`, `.fb2`, `.fb2.zip`. Output: one MP3 per chapter. The text never leaves your machine.
 
-![Windows](https://img.shields.io/badge/OS-Windows%2010%2064--bit-blue) ![release](https://img.shields.io/badge/release-v0.1.1-green) ![license](https://img.shields.io/badge/code-MIT-lightgrey)
+![Windows](https://img.shields.io/badge/OS-Windows%2010%2064--bit-blue) ![release](https://img.shields.io/badge/release-v0.1.2-green) ![license](https://img.shields.io/badge/code-MIT-lightgrey)
 
 ## Minimum requirements
 
@@ -33,7 +33,7 @@ Without an NVIDIA GPU the app downloads a CPU build of llama.cpp: it starts, but
 
 ## Quick start (Windows)
 
-1. Download `Drama3Audiobook.exe` from the [v0.1.1 release](https://github.com/vladshup/drama3-audiobook-studio/releases/tag/v0.1.1).
+1. Download `Drama3Audiobook.exe` from the [v0.1.2 release](https://github.com/vladshup/drama3-audiobook-studio/releases/tag/v0.1.2).
 2. On first launch a local `README.html` appears next to the exe — open it for the same instructions and model links (it is written once and never overwritten). It has RU/EN buttons.
 3. Download the models into `models/` next to the exe:
 

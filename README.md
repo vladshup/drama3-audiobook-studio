@@ -4,7 +4,7 @@
 
 Локальное Windows-приложение для озвучивания аудиокниг моделью **Fish Audio Drama 3** через `llama.cpp`. На входе `.txt`, `.fb2`, `.fb2.zip`; на выходе — по MP3-файлу на главу. Текст не отправляется в облако.
 
-![Windows](https://img.shields.io/badge/OS-Windows%2010%2064--bit-blue) ![release](https://img.shields.io/badge/release-v0.1.1-green) ![license](https://img.shields.io/badge/code-MIT-lightgrey)
+![Windows](https://img.shields.io/badge/OS-Windows%2010%2064--bit-blue) ![release](https://img.shields.io/badge/release-v0.1.2-green) ![license](https://img.shields.io/badge/code-MIT-lightgrey)
 
 ## Минимальные требования
 
@@ -33,7 +33,7 @@
 
 ## Быстрый старт (Windows)
 
-1. Скачайте `Drama3Audiobook.exe` из [релиза v0.1.1](https://github.com/vladshup/drama3-audiobook-studio/releases/tag/v0.1.1).
+1. Скачайте `Drama3Audiobook.exe` из [релиза v0.1.2](https://github.com/vladshup/drama3-audiobook-studio/releases/tag/v0.1.2).
 2. При первом запуске рядом с exe появится `README.html` — откройте его в браузере: там есть та же инструкция и ссылки на модели (файл создаётся один раз и не перезаписывается).
 3. Скачайте модели в папку `models/` рядом с exe:
 
