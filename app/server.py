@@ -75,6 +75,8 @@ def defaults():
     d["voice_ref"] = str(VOICES_DIR / "M4.wav")
     females = [v["path"] for v in voices
                if "f_speaker" in v["name"].lower() or "жен" in v["name"].lower()]
+    if not females:
+        females = [v["path"] for v in voices if v["path"] != d["voice_ref"]]
     d["voice_female_ref"] = females[0] if females else (voices[0]["path"] if voices else "")
     return {
         "input_dir": str(BOOKS_IN),

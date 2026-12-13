@@ -125,6 +125,7 @@ function applyDefaults(d) {
   setOptions($('model'), d.models, d.defaults.model);
   setOptions($('mmproj'), d.mmprojs, d.defaults.mmproj);
   setOptions($('voice'), d.voices, d.defaults.voice_ref);
+  setOptions($('voice_female'), d.voices, d.defaults.voice_female_ref);
   Object.entries(d.defaults).forEach(([k, v]) => {
     const el = $(k);
     if (!el) return;
