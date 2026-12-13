@@ -80,6 +80,10 @@ python app\server.py
 | mmproj | `mmproj-drama3-q8_0.gguf` | better quality, fits in 16 GB VRAM |
 | MP3 | 128 kbps CBR | adjustable in UI (64–192 or VBR) |
 
+## Two-voice dialogues
+
+Same as in TinyVanya: put `♂` (male) or `♀` (female) at the start of a reply. The marker is stripped and that chunk is narrated with the corresponding reference voice; unmarked text uses `♂`. The UI has two voice selectors and two transcripts. Output is still one MP3 per chapter.
+
 ## Quality notes
 
 - Drama 3 has no fixed preset voices: `<|speaker:N|>` samples a voice. Use cloning from `voices/` for stability.

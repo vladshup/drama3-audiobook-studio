@@ -16,7 +16,9 @@ const I18N = {
     sec_model: '2. Модель и голос', engine: 'Движок',
     engine_server: 'llama-server /tts (по умолчанию)', engine_cli: 'llama-tts CLI (резервный)',
     backbone: 'Бэкбон', voice: 'Референсный голос (клонирование)',
-    voice_text: 'Транскрипт референса', voice_text_hint: '(можно оставить пустым)',
+    voice_text: 'Транскрипт ♂', voice_text_hint: '(можно оставить пустым)',
+    voice_female: 'Женский голос (♀)', voice_female_text: 'Транскрипт ♀',
+    voice_marks_hint: 'Метки ♂ и ♀ в начале реплики переключают голос. Без меток используется ♂.',
     sec_sampling: '3. Параметры генерации', seed: 'Seed', max_frames: 'Макс. кадров (n_predict)',
     ctx: 'Контекст', ngl: 'Слоёв на GPU', skip_existing: 'Пропускать готовые MP3',
     yes: 'да', no: 'нет',
@@ -41,7 +43,9 @@ const I18N = {
     sec_model: '2. Model and voice', engine: 'Engine',
     engine_server: 'llama-server /tts (default)', engine_cli: 'llama-tts CLI (fallback)',
     backbone: 'Backbone', voice: 'Reference voice (cloning)',
-    voice_text: 'Reference transcript', voice_text_hint: '(can be left empty)',
+    voice_text: 'Male transcript (♂)', voice_text_hint: '(can be left empty)',
+    voice_female: 'Female voice (♀)', voice_female_text: 'Female transcript (♀)',
+    voice_marks_hint: '♂ and ♀ at the start of a reply switch the voice. Unmarked text uses ♂.',
     sec_sampling: '3. Sampling', seed: 'Seed', max_frames: 'Max frames (n_predict)',
     ctx: 'Context', ngl: 'GPU layers', skip_existing: 'Skip existing MP3',
     yes: 'yes', no: 'no',
@@ -129,6 +133,8 @@ function applyDefaults(d) {
   });
   const v = d.voices.find(x => x.path === d.defaults.voice_ref);
   if (v) $('voice_text').value = v.transcript;
+  const vf = d.voices.find(x => x.path === d.defaults.voice_female_ref);
+  if (vf) $('voice_female_text').value = vf.transcript;
   syncLabels();
 }
 
@@ -141,6 +147,8 @@ function collect() {
     mmproj: $('mmproj').value,
     voice_ref: $('voice').value,
     voice_text: $('voice_text').value.trim(),
+    voice_female_ref: $('voice_female').value,
+    voice_female_text: $('voice_female_text').value.trim(),
     temperature: Number($('temperature').value),
     top_k: Number($('top_k').value),
     top_p: Number($('top_p').value),
@@ -257,10 +265,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     el.addEventListener('change', saveState);
     el.addEventListener('input', saveState);
   });
-  $('voice').addEventListener('change', () => {
-    const v = cfg.voices.find(x => x.path === $('voice').value);
-    $('voice_text').value = v ? v.transcript : '';
-    saveState();
+  [['voice', 'voice_text'], ['voice_female', 'voice_female_text']].forEach(([sel, area]) => {
+    $(sel).addEventListener('change', () => {
+      const v = cfg.voices.find(x => x.path === $(sel).value);
+      $(area).value = v ? v.transcript : '';
+      saveState();
+    });
   });
   $('backend').addEventListener('change', () => { syncBackend(); saveState(); });
   document.querySelectorAll('[data-pick]').forEach(b =>

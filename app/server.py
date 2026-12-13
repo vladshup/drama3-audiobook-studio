@@ -30,6 +30,8 @@ class JobIn(BaseModel):
     mmproj: str
     voice_ref: str = ""
     voice_text: str = ""
+    voice_female_ref: str = ""
+    voice_female_text: str = ""
     temperature: float = DEFAULTS["temperature"]
     top_k: int = DEFAULTS["top_k"]
     top_p: float = DEFAULTS["top_p"]
@@ -71,6 +73,9 @@ def defaults():
     d["model"] = _first(models, str(MODELS_DIR / "drama3-apex-25tight.gguf"))
     d["mmproj"] = _first(mmprojs, str(MODELS_DIR / "mmproj-drama3-q8_0.gguf"))
     d["voice_ref"] = str(VOICES_DIR / "M4.wav")
+    females = [v["path"] for v in voices
+               if "f_speaker" in v["name"].lower() or "жен" in v["name"].lower()]
+    d["voice_female_ref"] = females[0] if females else (voices[0]["path"] if voices else "")
     return {
         "input_dir": str(BOOKS_IN),
         "output_dir": str(BOOKS_OUT),

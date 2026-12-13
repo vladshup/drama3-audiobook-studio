@@ -9,24 +9,10 @@ from pathlib import Path
 
 from book_parser import discover, parse_book
 from config import DEFAULTS
+from dialogues import split_voiced
 from tts_client import ServerManager, concat_wavs, synthesize, to_mp3
 
 INVALID = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
-
-
-def split_for_tts(text: str, limit: int = 1200) -> list[str]:
-    """Длинная глава режется на куски: на prompts >~1500 знаков Drama 3
-    превращает чтение и начинает галлюцинировать в конце."""
-    paras = [p.strip() for p in re.split(r"\n\s*\n", text) if p.strip()]
-    parts, cur = [], ""
-    for p in paras:
-        if cur and len(cur) + len(p) + 2 > limit:
-            parts.append(cur)
-            cur = ""
-        cur = (cur + "\n\n" + p).strip()
-    if cur:
-        parts.append(cur)
-    return parts or [text]
 
 
 def wav_duration(path: Path) -> float:
@@ -110,19 +96,26 @@ class JobManager:
                 raise RuntimeError(f"в {input_dir} нет .txt/.fb2/.zip")
             books = [(f, parse_book(f)) for f in files]
             total = sum(len(cs) for _, cs in books)
-            chunks_total = sum(len(split_for_tts(ch["text"].strip()))
+            chunks_total = sum(len(split_voiced(ch["text"].strip()))
                                for _, cs in books for ch in cs)
             with self._lock:
                 self.state["total"] = total
                 self.state["chunks_total"] = chunks_total
                 self.state["status"] = "running"
 
-            ref = Path(cfg["voice_ref"]) if cfg.get("voice_ref") else None
-            ref_text = cfg.get("voice_text", "")
-            if ref and not ref_text:
-                sidecar = ref.with_suffix(".txt")
-                if sidecar.is_file():
-                    ref_text = sidecar.read_text(encoding="utf-8").strip()
+            refs, transcripts = {}, {}
+            for key, path_key, text_key in (
+                ("M", "voice_ref", "voice_text"),
+                ("F", "voice_female_ref", "voice_female_text"),
+            ):
+                rp = Path(cfg[path_key]) if cfg.get(path_key) else None
+                tx = cfg.get(text_key, "")
+                if rp and not tx:
+                    sidecar = rp.with_suffix(".txt")
+                    if sidecar.is_file():
+                        tx = sidecar.read_text(encoding="utf-8").strip()
+                refs[key] = rp
+                transcripts[key] = tx
 
             n = 0
             for path, chapters in books:
@@ -141,7 +134,7 @@ class JobManager:
                     with self._lock:
                         self.state.update(index=n, chapter=title[:80])
                     mp3 = book_out / f"{ci:03d}_{safe_name(title)}.mp3"
-                    parts = split_for_tts(ch["text"].strip())
+                    parts = split_voiced(ch["text"].strip())
                     if cfg.get("skip_existing") and mp3.exists() and mp3.stat().st_size > 1000:
                         with self._lock:
                             self.state["skipped"] += 1
@@ -151,12 +144,12 @@ class JobManager:
                         continue
                     wavs = []
                     t0 = time.time()
-                    for j, part in enumerate(parts, 1):
+                    for j, (voice, part) in enumerate(parts, 1):
                         if "<|speaker:" not in part:
                             part = "<|speaker:0|> " + part
                         wav = tmp / f"{n:04d}_{j:02d}.wav"
                         synthesize(
-                            part, ref, ref_text, wav,
+                            part, refs[voice], transcripts[voice], wav,
                             backend=self.backend,
                             model=cfg["model"], mmproj=cfg["mmproj"],
                             ctx=int(cfg.get("ctx", 4096)), ngl=int(cfg.get("ngl", 99)),
@@ -183,7 +176,8 @@ class JobManager:
                         self.state["done"] += 1
                         self.state["process_seconds"] += elapsed
                         self.state["audio_seconds"] += audio
-                    self._log(f"{mp3.name} — {len(parts)} куска, {elapsed:.1f} с")
+                    voiced = sum(1 for v, _ in parts if v == "F")
+                    self._log(f"{mp3.name} — {len(parts)} куска (♀ {voiced}), {elapsed:.1f} с")
             with self._lock:
                 self.state["status"] = "cancelled" if self._cancel.is_set() else "done"
             if self.state["audio_seconds"] > 0:

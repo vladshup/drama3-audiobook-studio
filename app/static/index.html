@@ -65,13 +65,22 @@
       </div>
     </div>
     <div class="field top-gap">
-      <label data-i18n="voice">Референсный голос (клонирование)</label>
+      <label data-i18n="voice">Референсный голос (♂ / без метки)</label>
       <select id="voice"></select>
     </div>
     <div class="field">
-      <label><span data-i18n="voice_text">Транскрипт референса</span> <span class="hint" data-i18n="voice_text_hint">(можно оставить пустым)</span></label>
+      <label><span data-i18n="voice_text">Транскрипт ♂</span> <span class="hint" data-i18n="voice_text_hint">(можно оставить пустым)</span></label>
       <textarea id="voice_text" rows="2" spellcheck="false"></textarea>
     </div>
+    <div class="field top-gap">
+      <label data-i18n="voice_female">Женский голос (♀)</label>
+      <select id="voice_female"></select>
+    </div>
+    <div class="field">
+      <label><span data-i18n="voice_female_text">Транскрипт ♀</span> <span class="hint" data-i18n="voice_text_hint">(можно оставить пустым)</span></label>
+      <textarea id="voice_female_text" rows="2" spellcheck="false"></textarea>
+    </div>
+    <p class="hint" data-i18n="voice_marks_hint">Метки ♂ и ♀ в начале реплики переключают голос. Без меток используется ♂.</p>
   </section>
 
   <section class="card">
