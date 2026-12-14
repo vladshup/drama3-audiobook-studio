@@ -46,7 +46,7 @@ Without an NVIDIA GPU the app downloads a CPU build of llama.cpp: it starts, but
 
    One backbone and one mmproj are enough; the second backbone is only for A/B listening.
 
-4. Put a reference WAV into `voices/` (e.g. `male/M4.wav`) with `M4.txt` next to it. Subfolders `male/` and `female/` are supported: defaults come from them (`M4` and `F10`), but all WAVs found recursively are available in the lists. The “Listen” buttons next to the selectors play a short sample of the chosen voice. The app creates `models/`, `voices/`, `books_in/`, `books_out/` on first launch if they are missing.
+4. Put a reference WAV into `voices/` (e.g. `male/M4.wav`) with `M4.txt` next to it. The UI has folder fields for male and female voices (`male/` and `female/` by default); each list shows WAVs only from its current folder, but you can point the field to any other folder. The “Listen” buttons simply play the selected WAV — no model is started. The app creates `models/`, `voices/`, `books_in/`, `books_out/` on first launch if they are missing.
 5. Run `Drama3Audiobook.exe`. On first launch it **downloads the runtime automatically** (llama.cpp + CUDA + FFmpeg, ~1–1.5 GB) into `runtime/` — no need to run `fetch_runtime.ps1`. Progress is shown in the top-right corner.
 6. Open `http://127.0.0.1:8765` (usually opened automatically), choose folders, model and voice, then press “Start narration”.
 

@@ -29,6 +29,8 @@ STATIC_DIR = BUNDLE_DIR / "static" if FROZEN else Path(__file__).resolve().paren
 # Рекомендация Fish Audio + наш лимит кадров для кусков ~1200 знаков
 DEFAULTS = {
     "backend": "server",
+    "voice_dir_male": str(VOICES_DIR / "male"),
+    "voice_dir_female": str(VOICES_DIR / "female"),
     "temperature": 1.0,
     "top_p": 1.0,
     "top_k": 0,

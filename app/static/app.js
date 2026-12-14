@@ -4,6 +4,7 @@ const LANG_KEY = 'drama3-lang-v1';
 let cfg = null;
 let polling = null;
 let runtimeBusy = false;
+let _voiceLists = { male: [], female: [] };
 let LANG = localStorage.getItem(LANG_KEY) || 'ru';
 
 const I18N = {
@@ -17,6 +18,7 @@ const I18N = {
     engine_server: 'llama-server /tts (по умолчанию)', engine_cli: 'llama-tts CLI (резервный)',
     backbone: 'Бэкбон', voice: 'Референсный голос (клонирование)',
     voice_text: 'Транскрипт ♂', voice_text_hint: '(можно оставить пустым)',
+    voice_dir_male: 'Папка мужских голосов', voice_dir_female: 'Папка женских голосов',
     voice_female: 'Женский голос (♀)', voice_female_text: 'Транскрипт ♀',
     voice_marks_hint: 'Метки ♂ и ♀ в начале реплики переключают голос. Без меток используется ♂.',
     sec_sampling: '3. Параметры генерации', seed: 'Seed', max_frames: 'Макс. кадров (n_predict)',
@@ -44,6 +46,7 @@ const I18N = {
     engine_server: 'llama-server /tts (default)', engine_cli: 'llama-tts CLI (fallback)',
     backbone: 'Backbone', voice: 'Reference voice (cloning)',
     voice_text: 'Male transcript (♂)', voice_text_hint: '(can be left empty)',
+    voice_dir_male: 'Male voice folder', voice_dir_female: 'Female voice folder',
     voice_female: 'Female voice (♀)', voice_female_text: 'Female transcript (♀)',
     voice_marks_hint: '♂ and ♀ at the start of a reply switch the voice. Unmarked text uses ♂.',
     sec_sampling: '3. Sampling', seed: 'Seed', max_frames: 'Max frames (n_predict)',
@@ -124,17 +127,18 @@ function applyDefaults(d) {
   $('output_dir').value = d.output_dir;
   setOptions($('model'), d.models, d.defaults.model);
   setOptions($('mmproj'), d.mmprojs, d.defaults.mmproj);
-  setOptions($('voice'), d.voices, d.defaults.voice_ref);
-  setOptions($('voice_female'), d.voices, d.defaults.voice_female_ref);
+  cfg = d;
+  setOptions($('voice'), d.male_voices || [], d.defaults.voice_ref);
+  setOptions($('voice_female'), d.female_voices || [], d.defaults.voice_female_ref);
   Object.entries(d.defaults).forEach(([k, v]) => {
     const el = $(k);
     if (!el) return;
     if (typeof v === 'boolean') el.value = v ? '1' : '0';
     else el.value = v;
   });
-  const v = d.voices.find(x => x.path === d.defaults.voice_ref);
+  const v = (d.male_voices || []).find(x => x.path === d.defaults.voice_ref);
   if (v) $('voice_text').value = v.transcript;
-  const vf = d.voices.find(x => x.path === d.defaults.voice_female_ref);
+  const vf = (d.female_voices || []).find(x => x.path === d.defaults.voice_female_ref);
   if (vf) $('voice_female_text').value = vf.transcript;
   syncLabels();
 }
@@ -146,6 +150,8 @@ function collect() {
     output_dir: $('output_dir').value.trim(),
     model: $('model').value,
     mmproj: $('mmproj').value,
+    voice_dir_male: $('voice_dir_male').value.trim(),
+    voice_dir_female: $('voice_dir_female').value.trim(),
     voice_ref: $('voice').value,
     voice_text: $('voice_text').value.trim(),
     voice_female_ref: $('voice_female').value,
@@ -173,11 +179,28 @@ async function syncBackend() {
   refreshServer();
 }
 
+async function refreshVoiceLists() {
+  const r = await fetch('/api/voices', { method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ male: $('voice_dir_male').value.trim(),
+                           female: $('voice_dir_female').value.trim() }) });
+  const j = await r.json();
+  const male = j.male || [], female = j.female || [];
+  _voiceLists = { male, female };
+  const selM = male.some(x => x.path === $('voice').value) ? $('voice').value : cfg?.defaults?.voice_ref;
+  const selF = female.some(x => x.path === $('voice_female').value) ? $('voice_female').value : cfg?.defaults?.voice_female_ref;
+  setOptions($('voice'), male, selM);
+  setOptions($('voice_female'), female, selF);
+  const vm = male.find(x => x.path === $('voice').value);
+  const vf = female.find(x => x.path === $('voice_female').value);
+  $('voice_text').value = vm ? vm.transcript : '';
+  $('voice_female_text').value = vf ? vf.transcript : '';
+}
+
 async function pickFolder(target) {
   const r = await fetch('/api/pick', { method: 'POST', headers: {'Content-Type': 'application/json'},
     body: JSON.stringify({ target }) });
   const j = await r.json();
-  if (j.path) { $(target).value = j.path; saveState(); }
+  if (j.path) { $(target).value = j.path; saveState(); refreshVoiceLists(); }
 }
 
 async function preview() {
@@ -251,19 +274,14 @@ async function startJob() {
   poll();
 }
 
-async function listenVoice(sel, area, btn) {
-  btn.disabled = true;
-  try {
-    const r = await fetch('/api/preview_voice', { method: 'POST', headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({ voice_ref: $(sel).value, voice_text: $(area).value.trim(),
-        model: $('model').value, mmproj: $('mmproj').value }) });
-    if (!r.ok) { alert(await r.text()); return; }
-    const url = URL.createObjectURL(await r.blob());
-    const audio = new Audio(url);
-    audio.onended = () => URL.revokeObjectURL(url);
-    await audio.play();
-  } catch (e) { alert(String(e)); }
-  finally { btn.disabled = false; }
+async function listenVoice(sel, folderId, btn) {
+  const path = $(sel).value;
+  const folder = $(folderId).value.trim();
+  if (!path) return;
+  const url = '/api/voice_file?path=' + encodeURIComponent(path) + '&dir=' + encodeURIComponent(folder);
+  const audio = new Audio(url);
+  audio.onerror = () => alert('WAV не найден: ' + path);
+  await audio.play();
 }
 
 async function cancelJob() {
@@ -281,12 +299,16 @@ document.addEventListener('DOMContentLoaded', async () => {
     el.addEventListener('change', saveState);
     el.addEventListener('input', saveState);
   });
-  [['voice', 'voice_text'], ['voice_female', 'voice_female_text']].forEach(([sel, area]) => {
+  [['voice', 'voice_text', 'male'], ['voice_female', 'voice_female_text', 'female']].forEach(([sel, area, kind]) => {
     $(sel).addEventListener('change', () => {
-      const v = cfg.voices.find(x => x.path === $(sel).value);
+      const list = kind === 'male' ? (_voiceLists.male || []) : (_voiceLists.female || []);
+      const v = list.find(x => x.path === $(sel).value);
       $(area).value = v ? v.transcript : '';
       saveState();
     });
+  });
+  ['voice_dir_male', 'voice_dir_female'].forEach(id => {
+    $(id).addEventListener('change', refreshVoiceLists);
   });
   $('backend').addEventListener('change', () => { syncBackend(); saveState(); });
   document.querySelectorAll('[data-pick]').forEach(b =>
@@ -294,8 +316,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   $('btn_preview').addEventListener('click', preview);
   $('btn_start').addEventListener('click', startJob);
   $('btn_cancel').addEventListener('click', cancelJob);
-  $('btn_listen_male').addEventListener('click', () => listenVoice('voice', 'voice_text', $('btn_listen_male')));
-  $('btn_listen_female').addEventListener('click', () => listenVoice('voice_female', 'voice_female_text', $('btn_listen_female')));
+  $('btn_listen_male').addEventListener('click', () => listenVoice('voice', 'voice_dir_male', $('btn_listen_male')));
+  $('btn_listen_female').addEventListener('click', () => listenVoice('voice_female', 'voice_dir_female', $('btn_listen_female')));
   $('btn_lang').addEventListener('click', () => applyLang(LANG === 'ru' ? 'en' : 'ru'));
   $('btn_reset').addEventListener('click', () => {
     localStorage.removeItem(STORAGE_KEY);
@@ -305,6 +327,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     await fetch('/api/shutdown', { method: 'POST' });
     document.body.innerHTML = `<div style="padding:40px;font:16px sans-serif">${t('closed')}</div>`;
   });
+  await refreshVoiceLists();
   syncBackend();
   setInterval(refreshServer, 5000);
   poll();
