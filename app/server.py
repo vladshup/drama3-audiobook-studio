@@ -72,9 +72,13 @@ def defaults():
     d = dict(DEFAULTS)
     d["model"] = _first(models, str(MODELS_DIR / "drama3-apex-25tight.gguf"))
     d["mmproj"] = _first(mmprojs, str(MODELS_DIR / "mmproj-drama3-q8_0.gguf"))
-    d["voice_ref"] = str(VOICES_DIR / "M4.wav")
-    females = [v["path"] for v in voices
-               if "f_speaker" in v["name"].lower() or "жен" in v["name"].lower()]
+    def _is_female(v: dict) -> bool:
+        n = v["name"].lower()
+        return "female" in n or "жен" in n or n.split("\\")[-1].lower().startswith("f")
+
+    males = [v["path"] for v in voices if not _is_female(v)]
+    d["voice_ref"] = _first(males, str(VOICES_DIR / "male" / "M4.wav"))
+    females = [v["path"] for v in voices if _is_female(v)]
     if not females:
         females = [v["path"] for v in voices if v["path"] != d["voice_ref"]]
     d["voice_female_ref"] = females[0] if females else (voices[0]["path"] if voices else "")
