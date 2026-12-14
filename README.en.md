@@ -84,7 +84,7 @@ python app\server.py
 
 ## Two-voice dialogues
 
-Same as in TinyVanya: put `♂` (male) or `♀` (female) at the start of a reply. The marker is stripped and that chunk is narrated with the corresponding reference voice; unmarked text uses `♂`. The UI has two voice selectors and two transcripts. Output is still one MP3 per chapter.
+Same as in TinyVanya: put `♂` (male) or `♀` (female) at the start of a reply. The marker is stripped and that chunk is narrated with the corresponding reference voice; unmarked text uses `♂`. The UI has two voice selectors and two transcripts. Output is still one MP3 per chapter. Reply marking is done by the [PreBook](https://github.com/vladshup/PreBook) utility.
 
 ## Quality notes
 

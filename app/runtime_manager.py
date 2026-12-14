@@ -176,7 +176,7 @@ code,pre{background:#f2f4f7;padding:2px 6px;border-radius:4px}a{color:#1268c3}
 """
 
 
-LOCAL_README_HTML_V2 = """<!-- drama3-readme-v4 -->
+LOCAL_README_HTML_V2 = """<!-- drama3-readme-v5 -->
 <!doctype html>
 <html lang="ru"><head><meta charset="utf-8">
 <title>Drama 3 Audiobook Studio — guide / инструкция</title>
@@ -206,7 +206,7 @@ code{background:#f2f4f7;padding:2px 6px;border-radius:4px}a{color:#1268c3}
 <h2>2. Голос и книги</h2>
 <p>В <code>voices\\</code> — референсный WAV и рядом <code>M4.txt</code> с транскриптом. В <code>books_in\\</code> — .txt/.fb2/.fb2.zip; MP3 появятся в <code>books_out\\</code>.</p>
 <h2>Диалоги на два голоса</h2>
-<p>Метки <code>♂</code> и <code>♀</code> в начале реплики переключают голос; без метки используется <code>♂</code>. В интерфейсе выбираются два референса и два транскрипта.</p>
+<p>Метки <code>♂</code> и <code>♀</code> в начале реплики переключают голос; без метки используется <code>♂</code>. В интерфейсе выбираются два референса и два транскрипта. Разметку делает <a href="https://github.com/vladshup/PreBook">PreBook</a>.</p>
 <h2>3. Запуск</h2>
 <p>Запустите <code>Drama3Audiobook.exe</code>. При первом запуске он сам скачает runtime (llama.cpp + CUDA + FFmpeg) и откроет <a href="http://127.0.0.1:8765">http://127.0.0.1:8765</a>. Прогресс показан в правом верхнем углу.</p>
 <div class="box"><strong>Дефолты:</strong> llama-server, temperature 1.0, top_k 0, top_p 1.0, repeat_penalty 1.05, mmproj q8_0, max_new_tokens 3500. Значения Fish Audio (top_k=30, top_p=0.9) относятся к SGLang/vLLM и на GGUF давали ошибки в ударениях.</div>
@@ -227,7 +227,7 @@ code{background:#f2f4f7;padding:2px 6px;border-radius:4px}a{color:#1268c3}
 <h2>2. Voice and books</h2>
 <p>Put a reference WAV into <code>voices\\</code> with a neighbouring <code>M4.txt</code> transcript. Put .txt/.fb2/.fb2.zip books into <code>books_in\\</code>; MP3s appear in <code>books_out\\</code>.</p>
 <h2>Two-voice dialogues</h2>
-<p>Put <code>♂</code> or <code>♀</code> at the start of a reply to switch voices; unmarked text uses <code>♂</code>. The UI has two reference selectors and two transcripts.</p>
+<p>Put <code>♂</code> or <code>♀</code> at the start of a reply to switch voices; unmarked text uses <code>♂</code>. The UI has two reference selectors and two transcripts. Marking is done by <a href="https://github.com/vladshup/PreBook">PreBook</a>.</p>
 <h2>3. Launch</h2>
 <p>Run <code>Drama3Audiobook.exe</code>. On first launch it downloads the runtime (llama.cpp + CUDA + FFmpeg) automatically and opens <a href="http://127.0.0.1:8765">http://127.0.0.1:8765</a>. Progress is shown in the top-right corner.</p>
 <div class="box"><strong>Defaults:</strong> llama-server, temperature 1.0, top_k 0, top_p 1.0, repeat_penalty 1.05, mmproj q8_0, max_new_tokens 3500. Fish Audio values (top_k=30, top_p=0.9) target SGLang/vLLM and caused stress errors with GGUF here.</div>
@@ -249,7 +249,7 @@ def ensure_local_readme():
     if not FROZEN:
         return
     target = ROOT / "README.html"
-    marker = "<!-- drama3-readme-v4 -->"
+    marker = "<!-- drama3-readme-v5 -->"
     try:
         if target.exists() and marker in target.read_text(encoding="utf-8"):
             return
