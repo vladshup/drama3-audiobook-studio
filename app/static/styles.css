@@ -49,6 +49,7 @@ button.secondary {
 }
 button.secondary:hover { background: #4a515a; border-color: transparent; }
 button.danger.secondary { color: var(--danger); }
+button.listen { padding: 9px 12px; white-space: nowrap; flex: 0 0 auto; }
 .actions .primary { margin-left: auto; }
 .hint { color: var(--muted); font-size: 12px; }
 .header-right { display: flex; align-items: center; gap: 8px; }

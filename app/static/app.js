@@ -25,7 +25,7 @@ const I18N = {
     sampling_hint: 'Для GGUF через llama.cpp оставляем собственное сэмплирование модели (top_k=0, top_p=1) и небольшой repeat_penalty 1.05 против зацикливания. Значения Fish Audio (top_k=30, top_p=0.9) относятся к их SGLang/vLLM-движку и здесь ухудшали ударения. max_new_tokens=3500 нужен для кусков ~1200 знаков.',
     sec_mp3: '4. MP3', mode: 'Режим', cbr_bitrate: 'Битрейт CBR',
     vbr_quality: 'Качество VBR', vbr_hint: '(0 — лучшее)',
-    stop: 'Остановить', reset: 'Сбросить настройки', exit: 'Выход', start: 'Начать озвучивание',
+    stop: 'Остановить', reset: 'Сбросить настройки', exit: 'Выход', start: 'Начать озвучивание', listen: 'Послушать',
     no_files: 'файлы не найдены', chapters: 'глав', chars: 'знаков',
     engine_label: 'движок:', engine_srv_short: 'llama-server /tts', engine_cli_short: 'llama-tts CLI',
     engine_off: 'движок: выключен', runtime: 'runtime:',
@@ -52,7 +52,7 @@ const I18N = {
     sampling_hint: 'For GGUF in llama.cpp we keep the model\'s own audio sampling (top_k=0, top_p=1) and a small repeat_penalty 1.05 against loops. Fish Audio values (top_k=30, top_p=0.9) are for their SGLang/vLLM runtime and caused stress errors here. max_new_tokens=3500 is needed for ~1200-char chunks.',
     sec_mp3: '4. MP3', mode: 'Mode', cbr_bitrate: 'CBR bitrate',
     vbr_quality: 'VBR quality', vbr_hint: '(0 = best)',
-    stop: 'Stop', reset: 'Reset settings', exit: 'Exit', start: 'Start narration',
+    stop: 'Stop', reset: 'Reset settings', exit: 'Exit', start: 'Start narration', listen: 'Listen',
     no_files: 'no files found', chapters: 'chapters', chars: 'chars',
     engine_label: 'engine:', engine_srv_short: 'llama-server /tts', engine_cli_short: 'llama-tts CLI',
     engine_off: 'engine: off', runtime: 'runtime:',
@@ -251,6 +251,21 @@ async function startJob() {
   poll();
 }
 
+async function listenVoice(sel, area, btn) {
+  btn.disabled = true;
+  try {
+    const r = await fetch('/api/preview_voice', { method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ voice_ref: $(sel).value, voice_text: $(area).value.trim(),
+        model: $('model').value, mmproj: $('mmproj').value }) });
+    if (!r.ok) { alert(await r.text()); return; }
+    const url = URL.createObjectURL(await r.blob());
+    const audio = new Audio(url);
+    audio.onended = () => URL.revokeObjectURL(url);
+    await audio.play();
+  } catch (e) { alert(String(e)); }
+  finally { btn.disabled = false; }
+}
+
 async function cancelJob() {
   await fetch('/api/cancel', { method: 'POST' });
 }
@@ -279,6 +294,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   $('btn_preview').addEventListener('click', preview);
   $('btn_start').addEventListener('click', startJob);
   $('btn_cancel').addEventListener('click', cancelJob);
+  $('btn_listen_male').addEventListener('click', () => listenVoice('voice', 'voice_text', $('btn_listen_male')));
+  $('btn_listen_female').addEventListener('click', () => listenVoice('voice_female', 'voice_female_text', $('btn_listen_female')));
   $('btn_lang').addEventListener('click', () => applyLang(LANG === 'ru' ? 'en' : 'ru'));
   $('btn_reset').addEventListener('click', () => {
     localStorage.removeItem(STORAGE_KEY);

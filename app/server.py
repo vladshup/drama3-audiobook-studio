@@ -1,14 +1,16 @@
 """Веб-интерфейс озвучивания аудиокниг на llama.cpp /llama-server."""
+import time
 from pathlib import Path
 
 from fastapi import FastAPI
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from book_parser import discover, parse_book
 from config import BOOKS_IN, BOOKS_OUT, DEFAULTS, MODELS_DIR, ROOT, STATIC_DIR, VOICES_DIR
 from job_manager import JobManager
+from tts_client import synthesize_cli
 import runtime_manager
 
 app = FastAPI(title="Drama 3 Audiobook Studio")
@@ -20,6 +22,14 @@ _uvicorn_server = None
 
 class PreviewIn(BaseModel):
     input_dir: str
+
+
+class VoicePreviewIn(BaseModel):
+    voice_ref: str
+    voice_text: str = ""
+    model: str = ""
+    mmproj: str = ""
+    text: str = ""
 
 
 class JobIn(BaseModel):
@@ -72,16 +82,16 @@ def defaults():
     d = dict(DEFAULTS)
     d["model"] = _first(models, str(MODELS_DIR / "drama3-apex-25tight.gguf"))
     d["mmproj"] = _first(mmprojs, str(MODELS_DIR / "mmproj-drama3-q8_0.gguf"))
-    def _is_female(v: dict) -> bool:
-        n = v["name"].lower()
-        return "female" in n or "жен" in n or n.split("\\")[-1].lower().startswith("f")
-
-    males = [v["path"] for v in voices if not _is_female(v)]
-    d["voice_ref"] = _first(males, str(VOICES_DIR / "male" / "M4.wav"))
-    females = [v["path"] for v in voices if _is_female(v)]
+    in_folder = lambda v, folder: str(v["name"]).lower().startswith(folder + "\\")
+    males = [v["path"] for v in voices if in_folder(v, "male")]
+    females = [v["path"] for v in voices if in_folder(v, "female")]
+    # если нужных папок нет — оставляем возможность выбрать любой WAV вручную
+    if not males:
+        males = [v["path"] for v in voices]
     if not females:
-        females = [v["path"] for v in voices if v["path"] != d["voice_ref"]]
-    d["voice_female_ref"] = females[0] if females else (voices[0]["path"] if voices else "")
+        females = [v["path"] for v in voices if v["path"] not in males]
+    d["voice_ref"] = _first(males, str(VOICES_DIR / "male" / "M4.wav"))
+    d["voice_female_ref"] = _first(females, str(VOICES_DIR / "female" / "F10.wav"))
     return {
         "input_dir": str(BOOKS_IN),
         "output_dir": str(BOOKS_OUT),
@@ -133,6 +143,37 @@ def set_backend(body: dict):
     if backend in ("cli", "server"):
         manager.backend = backend
     return {"ok": True, "backend": manager.backend}
+
+
+@app.post("/api/preview_voice")
+def preview_voice(body: VoicePreviewIn):
+    if manager.busy():
+        return Response(status_code=409, content="озвучивание уже идёт")
+    ref = Path(body.voice_ref)
+    if not ref.is_file():
+        return Response(status_code=400, content=f"нет WAV: {ref}")
+    tx = body.voice_text.strip()
+    if not tx:
+        sidecar = ref.with_suffix(".txt")
+        if sidecar.is_file():
+            tx = sidecar.read_text(encoding="utf-8").strip()
+    demo = body.text.strip() or tx or "Расскажите свою историю именно так, как вы её себе представляете."
+    if "<|speaker:" not in demo:
+        demo = "<|speaker:0|> " + demo
+    d = defaults()["defaults"]
+    model, mmproj = Path(body.model or d["model"]), Path(body.mmproj or d["mmproj"])
+    tmp = ROOT / "tmp"
+    tmp.mkdir(parents=True, exist_ok=True)
+    out = tmp / f"voice_{time.time_ns()}.wav"
+    try:
+        synthesize_cli(demo, ref, tx, out, str(model), str(mmproj),
+                       temperature=DEFAULTS["temperature"], seed=DEFAULTS["seed"],
+                       n_predict=400)
+        return Response(content=out.read_bytes(), media_type="audio/wav")
+    except Exception as e:
+        return Response(status_code=500, content=str(e))
+    finally:
+        out.unlink(missing_ok=True)
 
 
 @app.post("/api/start")
