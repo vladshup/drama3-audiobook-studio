@@ -46,6 +46,8 @@ Without an NVIDIA GPU the app downloads a CPU build of llama.cpp: it starts, but
 
    One backbone and one mmproj are enough; the second backbone is only for A/B listening.
 
+**If you have less than 16 GB VRAM:** Drama 3 may not fit. A verified lighter alternative is **Fish Audio S2 Pro** in GGUF: [prithivMLmods/s2-pro-GGUF](https://huggingface.co/prithivMLmods/s2-pro-GGUF/tree/main). It contains `s2-pro.Q4_K_M.gguf` (~2.5 GB), `s2-pro.Q5_K_M.gguf` (~2.9 GB) and `s2-pro.mmproj-bf16.gguf` (~2.05 GB); llama.cpp/llama-tts supports S2 Pro, `<|speaker:N|>` tags and voice cloning. Pick those files in the model/mmproj lists — the app detects mmproj by filename.
+
 4. Put a reference WAV into `voices/` (e.g. `male/M4.wav`) with `M4.txt` next to it. The UI has folder fields for male and female voices (`male/` and `female/` by default); each list shows WAVs only from its current folder, but you can point the field to any other folder. The “Listen” buttons simply play the selected WAV — no model is started. The app creates `models/`, `voices/`, `books_in/`, `books_out/` on first launch if they are missing.
 5. Run `Drama3Audiobook.exe`. On first launch it **downloads the runtime automatically** (llama.cpp + CUDA + FFmpeg, ~1–1.5 GB) into `runtime/` — no need to run `fetch_runtime.ps1`. Progress is shown in the top-right corner.
 6. Open `http://127.0.0.1:8765` (usually opened automatically), choose folders, model and voice, then press “Start narration”.

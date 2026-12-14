@@ -176,7 +176,7 @@ code,pre{background:#f2f4f7;padding:2px 6px;border-radius:4px}a{color:#1268c3}
 """
 
 
-LOCAL_README_HTML_V2 = """<!-- drama3-readme-v3 -->
+LOCAL_README_HTML_V2 = """<!-- drama3-readme-v4 -->
 <!doctype html>
 <html lang="ru"><head><meta charset="utf-8">
 <title>Drama 3 Audiobook Studio — guide / инструкция</title>
@@ -202,6 +202,7 @@ code{background:#f2f4f7;padding:2px 6px;border-radius:4px}a{color:#1268c3}
 <tr><td>drama3-apex-26k.gguf</td><td>11.1 ГБ</td><td><a href="https://huggingface.co/vladshup/drama3-apex-gguf/resolve/main/drama3-apex-26k.gguf">скачать</a></td></tr>
 <tr><td>mmproj-drama3-q8_0.gguf</td><td>2.0 ГБ</td><td><a href="https://huggingface.co/vladshup/drama3-apex-gguf/resolve/main/mmproj-drama3-q8_0.gguf">скачать</a></td></tr>
 <tr><td>mmproj-drama3-q4_k.gguf</td><td>1.5 ГБ</td><td><a href="https://huggingface.co/vladshup/drama3-apex-gguf/resolve/main/mmproj-drama3-q4_k.gguf">скачать</a></td></tr></table>
+<p><strong>VRAM &lt; 16 ГБ?</strong> Можно взять более лёгкую Fish Audio S2 Pro: <a href="https://huggingface.co/prithivMLmods/s2-pro-GGUF/tree/main">s2-pro-GGUF</a> (Q4_K_M ~2.5 ГБ + mmproj-bf16 ~2.05 ГБ). Выберите их в списках модели/mmproj.</p>
 <h2>2. Голос и книги</h2>
 <p>В <code>voices\\</code> — референсный WAV и рядом <code>M4.txt</code> с транскриптом. В <code>books_in\\</code> — .txt/.fb2/.fb2.zip; MP3 появятся в <code>books_out\\</code>.</p>
 <h2>Диалоги на два голоса</h2>
@@ -222,6 +223,7 @@ code{background:#f2f4f7;padding:2px 6px;border-radius:4px}a{color:#1268c3}
 <tr><td>drama3-apex-26k.gguf</td><td>11.1 GB</td><td><a href="https://huggingface.co/vladshup/drama3-apex-gguf/resolve/main/drama3-apex-26k.gguf">download</a></td></tr>
 <tr><td>mmproj-drama3-q8_0.gguf</td><td>2.0 GB</td><td><a href="https://huggingface.co/vladshup/drama3-apex-gguf/resolve/main/mmproj-drama3-q8_0.gguf">download</a></td></tr>
 <tr><td>mmproj-drama3-q4_k.gguf</td><td>1.5 GB</td><td><a href="https://huggingface.co/vladshup/drama3-apex-gguf/resolve/main/mmproj-drama3-q4_k.gguf">download</a></td></tr></table>
+<p><strong>VRAM &lt; 16 GB?</strong> Use the lighter Fish Audio S2 Pro: <a href="https://huggingface.co/prithivMLmods/s2-pro-GGUF/tree/main">s2-pro-GGUF</a> (Q4_K_M ~2.5 GB + mmproj-bf16 ~2.05 GB). Select them in the model/mmproj lists.</p>
 <h2>2. Voice and books</h2>
 <p>Put a reference WAV into <code>voices\\</code> with a neighbouring <code>M4.txt</code> transcript. Put .txt/.fb2/.fb2.zip books into <code>books_in\\</code>; MP3s appear in <code>books_out\\</code>.</p>
 <h2>Two-voice dialogues</h2>
@@ -247,7 +249,7 @@ def ensure_local_readme():
     if not FROZEN:
         return
     target = ROOT / "README.html"
-    marker = "<!-- drama3-readme-v3 -->"
+    marker = "<!-- drama3-readme-v4 -->"
     try:
         if target.exists() and marker in target.read_text(encoding="utf-8"):
             return

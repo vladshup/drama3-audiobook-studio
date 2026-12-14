@@ -73,8 +73,9 @@ def index():
 @app.get("/api/defaults")
 def defaults():
     models = [str(p) for p in sorted(MODELS_DIR.glob("*.gguf"))
-              if not p.name.startswith("mmproj-")]
-    mmprojs = [str(p) for p in sorted(MODELS_DIR.glob("mmproj-*.gguf"))]
+              if "mmproj" not in p.name.lower()]
+    mmprojs = [str(p) for p in sorted(MODELS_DIR.glob("*.gguf"))
+               if "mmproj" in p.name.lower()]
     d = dict(DEFAULTS)
     d["model"] = _first(models, str(MODELS_DIR / "drama3-apex-25tight.gguf"))
     d["mmproj"] = _first(mmprojs, str(MODELS_DIR / "mmproj-drama3-q8_0.gguf"))
